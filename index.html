@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>marketing-ops — E2E User Stories</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#21262d; --border:#30363d;
+    --fg:#e6edf3; --fg2:#8b949e; --accent:#58a6ff; --green:#3fb950;
+    --red:#f85149; --yellow:#d29922; --purple:#bc8cff; --orange:#f0883e;
+    font-size:15px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;}
+
+  header{
+    padding:18px 28px; border-bottom:1px solid var(--border); background:var(--bg2);
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  }
+  header h1{font-size:1.25rem;}
+  header h1 .repo{color:var(--accent);}
+  header .sub{color:var(--fg2); font-size:.9rem;}
+
+  .layout{display:flex; flex:1; min-height:0;}
+
+  /* ---- scenario sidebar ---- */
+  nav{
+    width:300px; flex-shrink:0; border-right:1px solid var(--border);
+    background:var(--bg2); padding:16px 12px; overflow-y:auto;
+  }
+  nav h2{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--fg2); padding:0 8px 10px;}
+  .scenario-btn{
+    display:block; width:100%; text-align:left; background:none; border:1px solid transparent;
+    border-radius:8px; padding:10px 12px; margin-bottom:6px; cursor:pointer; color:var(--fg);
+  }
+  .scenario-btn:hover{background:var(--bg3);}
+  .scenario-btn.active{background:var(--bg3); border-color:var(--accent);}
+  .scenario-btn .t{font-weight:600; font-size:.92rem; display:flex; gap:8px; align-items:center;}
+  .scenario-btn .d{color:var(--fg2); font-size:.8rem; margin-top:3px; line-height:1.35;}
+  .scenario-btn .done-mark{margin-left:auto; color:var(--green); font-size:.8rem;}
+
+  /* ---- main ---- */
+  main{flex:1; display:flex; flex-direction:column; min-width:0;}
+
+  /* pipeline rail */
+  .rail{
+    display:flex; gap:0; padding:14px 24px 10px; border-bottom:1px solid var(--border);
+    overflow-x:auto; background:var(--bg2);
+  }
+  .stage{
+    display:flex; align-items:center; gap:7px; padding:6px 13px; white-space:nowrap;
+    color:var(--fg2); font-size:.82rem; border-radius:999px; border:1px solid transparent;
+    transition:all .25s;
+  }
+  .stage .dot{width:8px; height:8px; border-radius:50%; background:var(--border); transition:all .25s;}
+  .stage.past{color:var(--fg);}
+  .stage.past .dot{background:var(--green);}
+  .stage.now{color:var(--fg); border-color:var(--accent); background:rgba(88,166,255,.08); font-weight:600;}
+  .stage.now .dot{background:var(--accent); box-shadow:0 0 8px var(--accent);}
+  .stage-arrow{color:var(--border); align-self:center; padding:0 2px; font-size:.8rem;}
+
+  .stepwrap{flex:1; overflow-y:auto; padding:22px 28px 110px;}
+  .step-head{display:flex; gap:14px; align-items:flex-start; margin-bottom:6px;}
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex-shrink:0; display:flex;
+    align-items:center; justify-content:center; font-size:22px; border:2px solid var(--border);
+    background:var(--bg3);
+  }
+  .avatar.ceo{border-color:var(--orange);}
+  .avatar.claude{border-color:var(--purple);}
+  .avatar.lead{border-color:var(--accent);}
+  .avatar.reviewer{border-color:var(--green);}
+  .avatar.system{border-color:var(--fg2);}
+  .step-meta .who{font-size:.78rem; color:var(--fg2); text-transform:uppercase; letter-spacing:.06em;}
+  .step-meta h3{font-size:1.15rem; margin-top:2px;}
+  .narration{color:var(--fg2); line-height:1.55; margin:10px 0 18px; max-width:760px; font-size:.95rem;}
+  .narration b{color:var(--fg);}
+  .narration code{background:var(--bg3); padding:1px 6px; border-radius:5px; font-size:.85em; color:var(--fg);}
+
+  /* ---- mock panels ---- */
+  .panel{
+    border:1px solid var(--border); border-radius:10px; background:var(--bg2);
+    max-width:820px; overflow:hidden; animation:fadeUp .3s ease;
+  }
+  @keyframes fadeUp{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .panel-bar{
+    display:flex; align-items:center; gap:10px; padding:9px 14px;
+    background:var(--bg3); border-bottom:1px solid var(--border); font-size:.82rem; color:var(--fg2);
+  }
+  .panel-bar .path{color:var(--fg);}
+  .panel-body{padding:16px 18px;}
+
+  pre.filepre{white-space:pre-wrap; font-size:.83rem; line-height:1.55; color:var(--fg);}
+  pre.filepre .fm{color:var(--purple);}
+  pre.filepre .cm{color:var(--fg2);}
+  pre.filepre .hl-bad{background:rgba(248,81,73,.18); border-radius:3px; padding:0 2px;}
+  pre.filepre .hl-good{background:rgba(63,185,80,.15); border-radius:3px; padding:0 2px;}
+
+  pre.term{font-size:.82rem; line-height:1.6; color:#9ecbff; white-space:pre-wrap;}
+  pre.term .ps{color:var(--fg2);}
+  pre.term .ok{color:var(--green);}
+  pre.term .err{color:var(--red);}
+
+  /* issue / pr */
+  .iss-title{font-size:1.05rem; font-weight:600; display:flex; gap:9px; align-items:center; flex-wrap:wrap;}
+  .iss-num{color:var(--fg2); font-weight:400;}
+  .state-pill{
+    font-size:.74rem; padding:3px 11px; border-radius:999px; font-weight:600; color:#fff;
+    display:inline-flex; gap:5px; align-items:center;
+  }
+  .state-open{background:#238636;} .state-closed{background:#8957e5;}
+  .state-merged{background:#8957e5;} .state-closed-red{background:#da3633;}
+  .labels{display:flex; gap:6px; flex-wrap:wrap; margin:9px 0 4px;}
+  .label{font-size:.72rem; padding:2px 9px; border-radius:999px; font-weight:600;}
+  .meta-line{color:var(--fg2); font-size:.8rem; margin-top:5px;}
+  .meta-line b{color:var(--fg); font-weight:600;}
+  .iss-body{
+    border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-top:13px;
+    font-size:.87rem; line-height:1.55;
+  }
+  .iss-body ul{margin:6px 0 6px 20px;}
+  .iss-body code{background:var(--bg3); padding:1px 5px; border-radius:4px; font-size:.85em;}
+  .comment{
+    border:1px solid var(--border); border-radius:8px; margin-top:11px; overflow:hidden;
+  }
+  .comment .chead{
+    background:var(--bg3); padding:6px 12px; font-size:.78rem; color:var(--fg2);
+    border-bottom:1px solid var(--border);
+  }
+  .comment .chead b{color:var(--fg);}
+  .comment .cbody{padding:11px 14px; font-size:.86rem; line-height:1.55;}
+  .comment .cbody ul{margin:5px 0 5px 20px;}
+  .comment.bot .chead b{color:var(--purple);}
+  .pass{color:var(--green);} .fail{color:var(--red);} .pend{color:var(--yellow);}
+
+  .checks{border:1px solid var(--border); border-radius:8px; margin-top:13px; overflow:hidden;}
+  .check-row{
+    display:flex; gap:10px; align-items:center; padding:8px 13px; font-size:.84rem;
+    border-bottom:1px solid var(--border);
+  }
+  .check-row:last-child{border-bottom:none;}
+  .check-row .nm{color:var(--fg);}
+  .check-row .st{margin-left:auto; font-size:.78rem; color:var(--fg2);}
+  .merge-box{
+    margin-top:13px; border:1px solid var(--border); border-radius:8px; padding:12px 14px;
+    display:flex; gap:11px; align-items:center; font-size:.86rem;
+  }
+  .merge-btn{
+    border:none; border-radius:7px; padding:7px 16px; font-weight:600; font-size:.84rem; color:#fff;
+  }
+  .merge-btn.ok{background:#238636;}
+  .merge-btn.blocked{background:var(--bg3); color:var(--fg2); border:1px solid var(--border);}
+
+  /* footer controls */
+  .controls{
+    position:fixed; bottom:0; left:300px; right:0; background:rgba(13,17,23,.92);
+    backdrop-filter:blur(6px); border-top:1px solid var(--border);
+    display:flex; align-items:center; gap:16px; padding:13px 28px;
+  }
+  .controls button{
+    background:var(--bg3); color:var(--fg); border:1px solid var(--border); border-radius:8px;
+    padding:8px 18px; font-size:.88rem; cursor:pointer; font-weight:600;
+  }
+  .controls button:hover:not(:disabled){border-color:var(--accent);}
+  .controls button.primary{background:#238636; border-color:#238636;}
+  .controls button:disabled{opacity:.4; cursor:default;}
+  .progress{flex:1; display:flex; gap:5px; align-items:center;}
+  .pip{height:5px; flex:1; border-radius:3px; background:var(--bg3); cursor:pointer;}
+  .pip.done{background:var(--accent);}
+  .stepcount{color:var(--fg2); font-size:.82rem; white-space:nowrap;}
+  .kbd-hint{color:var(--fg2); font-size:.76rem;}
+  .kbd-hint kbd{
+    background:var(--bg3); border:1px solid var(--border); border-radius:4px;
+    padding:1px 6px; font-size:.72rem;
+  }
+  @media (max-width:900px){
+    nav{display:none;}
+    .controls{left:0;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 <span class="repo">acme/marketing-ops</span> — E2E User Stories</h1>
+  <span class="sub">Interactive walkthrough: how an idea becomes a shipped, tracked deliverable</span>
+</header>
+
+<div class="layout">
+  <nav id="nav"><h2>User stories</h2></nav>
+  <main>
+    <div class="rail" id="rail"></div>
+    <div class="stepwrap" id="stepwrap"></div>
+  </main>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">← Back</button>
+  <button id="nextBtn" class="primary">Next →</button>
+  <div class="progress" id="progress"></div>
+  <span class="stepcount" id="stepcount"></span>
+  <span class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> navigate &nbsp; <kbd>1</kbd>–<kbd>6</kbd> switch story</span>
+</div>
+
+<script>
+/* ---------------------------------------------------------- data ---- */
+
+const STAGES = ["💡 Inbox","🤖 Intake","📋 Task","✍️ Execution","🔎 Review","🚪 Merge gate","✅ Done","📊 Digest"];
+
+const LABEL_COLORS = {
+  "task":"#0E8A16","triaged":"#2da44e","needs-input":"#D93F0B","duplicate":"#6e7681",
+  "in-progress":"#9e6a03","in-review":"#1D76DB","blocked":"#B60205","stale":"#bbab10",
+  "claude-approved":"#0E8A16","changes-requested":"#D93F0B","digest":"#5319E7"
+};
+
+const ACTORS = {
+  ceo:      {cls:"ceo",      icon:"🔥", name:"The CEO (or his personal agent)"},
+  claude:   {cls:"claude",   icon:"🤖", name:"Claude — GitHub Actions"},
+  lead:     {cls:"lead",     icon:"🎯", name:"Maria — Marketing lead"},
+  reviewer: {cls:"reviewer", icon:"👀", name:"Human reviewer (code owner)"},
+  system:   {cls:"system",   icon:"⚙️", name:"GitHub platform"},
+};
+
+/* panel builders return HTML strings */
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function labelsHtml(ls){
+  return `<div class="labels">${ls.map(l=>{
+    const c = LABEL_COLORS[l] || "#444c56";
+    return `<span class="label" style="background:${c}22;color:${c};border:1px solid ${c}55">${l}</span>`;
+  }).join("")}</div>`;
+}
+
+function filePanel(path, content, note){
+  return `<div class="panel">
+    <div class="panel-bar">📄 <span class="path mono">${path}</span>${note?`<span style="margin-left:auto">${note}</span>`:""}</div>
+    <div class="panel-body"><pre class="filepre">${content}</pre></div>
+  </div>`;
+}
+function termPanel(title, lines){
+  return `<div class="panel">
+    <div class="panel-bar">🖥️ <span class="path">${title}</span></div>
+    <div class="panel-body"><pre class="term">${lines}</pre></div>
+  </div>`;
+}
+function issuePanel(o){
+  return `<div class="panel">
+    <div class="panel-bar">⊙ Issue · ${o.repo||"acme/marketing-ops"}</div>
+    <div class="panel-body">
+      <div class="iss-title">${esc(o.title)} <span class="iss-num">#${o.num}</span></div>
+      <div style="margin-top:8px"><span class="state-pill ${o.state==="open"?"state-open":"state-closed"}">${o.state==="open"?"⊙ Open":"✓ Closed"}</span></div>
+      ${labelsHtml(o.labels)}
+      ${o.assignee?`<div class="meta-line">Assignee: <b>${o.assignee}</b></div>`:""}
+      ${o.body?`<div class="iss-body">${o.body}</div>`:""}
+      ${(o.comments||[]).map(c=>`<div class="comment ${c.bot?"bot":""}">
+        <div class="chead"><b>${c.who}</b> commented ${c.when||"just now"}</div>
+        <div class="cbody">${c.body}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+function prPanel(o){
+  const stateMap = {open:["state-open","⊙ Open"], merged:["state-merged","⇗ Merged"], closed:["state-closed-red","✕ Closed"]};
+  const [cls,txt] = stateMap[o.state];
+  return `<div class="panel">
+    <div class="panel-bar">⇄ Pull request · ${o.branch||""} → main</div>
+    <div class="panel-body">
+      <div class="iss-title">${esc(o.title)} <span class="iss-num">#${o.num}</span></div>
+      <div style="margin-top:8px"><span class="state-pill ${cls}">${txt}</span></div>
+      ${o.labels?labelsHtml(o.labels):""}
+      ${o.files?`<div class="meta-line">Files changed: ${o.files.map(f=>`<code>${f}</code>`).join(", ")}</div>`:""}
+      ${(o.comments||[]).map(c=>`<div class="comment ${c.bot?"bot":""}">
+        <div class="chead"><b>${c.who}</b> commented ${c.when||"just now"}</div>
+        <div class="cbody">${c.body}</div>
+      </div>`).join("")}
+      ${o.checks?`<div class="checks">${o.checks.map(c=>{
+        const ic = c.s==="pass"?'<span class="pass">✓</span>':c.s==="fail"?'<span class="fail">✕</span>':'<span class="pend">●</span>';
+        return `<div class="check-row">${ic}<span class="nm">${c.n}</span><span class="st">${c.d||""}</span></div>`;
+      }).join("")}</div>`:""}
+      ${o.merge?`<div class="merge-box">
+        <button class="merge-btn ${o.merge.ok?"ok":"blocked"}">${o.merge.ok?"Merge pull request":"Merge blocked"}</button>
+        <span style="color:var(--fg2)">${o.merge.note}</span>
+      </div>`:""}
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------ scenarios ---- */
+
+const SCENARIOS = [
+
+/* ============================== US-1 happy path */
+{
+  id:"happy", icon:"🚀", title:"US-1 · Happy path",
+  blurb:"Idea at 23:40 → assigned tasks → draft → reviewed PR → merged → issue auto-closed.",
+  steps:[
+    {actor:"ceo", stage:0, title:"An idea strikes at 23:40",
+     narr:"The CEO tells his personal Claude agent about the idea — in whatever shape it comes out. The agent commits a free-form file to <code>inbox/</code> using its <b>single-repo PAT</b>. No structure required: structure is the platform's job, not his.",
+     panel:()=>filePanel("inbox/2026-06-10-bedrock-case-study.md",
+`<span class="fm">---
+urgency: this-week
+---</span>
+
+we did the claude bedrock mcp thing for aurora.exchange and nobody knows.
+we should brag. linkedin? blog? marketing decides. CTO audience.`)},
+
+    {actor:"system", stage:1, title:"Push triggers the Intake workflow",
+     narr:"The push to <code>inbox/**</code> on <code>main</code> fires <code>intake.yml</code>. Claude boots inside the runner, reads <code>CLAUDE.md</code> (the binding conventions) and grounds itself in <code>context/</code> before judging anything.",
+     panel:()=>termPanel("Actions · Intake · triage",
+`<span class="ps">▸ Run anthropics/claude-code-action@v1</span>
+Reading CLAUDE.md ............... conventions loaded
+Reading context/brand/voice.md, banned-claims.md
+Reading context/projects/aurora-exchange.md
+Reading context/channels/{linkedin,blog}.md
+<span class="ps">$</span> gh issue list --label task --state all --limit 200 --search "bedrock case study"
+<span class="ok">✓ no duplicates found</span>
+Decomposing: 2 tasks (linkedin post, blog case study)`)},
+
+    {actor:"claude", stage:2, title:"Tasks are born: issues with testable criteria",
+     narr:"Claude allocates T-ids from the <code>tasks/**</code> tree, creates one issue per task — titled <code>T-XXXX: …</code>, labeled <code>task</code>, <b>assigned to the marketing lead</b> — with acceptance criteria a reviewer can actually check.",
+     panel:()=>issuePanel({num:14, state:"open", title:"T-0002: LinkedIn post — Claude-on-Bedrock case study (aurora.exchange)",
+       labels:["task"], assignee:"@marketing-lead",
+       body:`<b>Acceptance criteria</b><ul>
+<li>Mentions the Bedrock + MCP integration; no client-confidential metrics</li>
+<li>Every factual claim traceable to <code>context/projects/aurora-exchange.md</code></li>
+<li>Follows <code>context/channels/linkedin.md</code> spec (length, hook, 1 CTA)</li></ul>
+<b>Effort:</b> M &nbsp;·&nbsp; <b>Channel:</b> linkedin<br><br>
+<b>Source idea (verbatim):</b><br><i>"we did the claude bedrock mcp thing for aurora.exchange and nobody knows…"</i><br><br>
+Task file: <code>tasks/2026-06/T-0002-bedrock-linkedin.md</code> · sibling: #15 (blog case study)`})},
+
+    {actor:"claude", stage:2, title:"Repo normalized, inbox cleared",
+     narr:"One final commit: task files written, the inbox file deleted (its content lives on in the task files and issues). The commit is made with <code>GITHUB_TOKEN</code> — which <b>cannot re-trigger workflows</b>, so the loop physically can't run away.",
+     panel:()=>termPanel("Actions · Intake · finishing",
+`<span class="ps">$</span> git add tasks/2026-06/ inbox/
+<span class="ps">$</span> git commit -m "chore(core): intake 2026-06-10 — 1 idea processed"
+<span class="ps">$</span> git pull --rebase && git push
+<span class="ok">✓ pushed — 2 task files committed, inbox file removed</span>
+
+  tasks/2026-06/T-0002-bedrock-linkedin.md   | 21 +++++++
+  tasks/2026-06/T-0003-bedrock-blog.md       | 24 ++++++++
+  inbox/2026-06-10-bedrock-case-study.md     | 6 ------`)},
+
+    {actor:"lead", stage:3, title:"The marketing lead drafts with Claude — inside the issue",
+     narr:"The marketing lead never opens a terminal. She comments on the task issue and the <b>mention workflow</b> answers — already grounded in brand voice, channel spec, and the project facts.",
+     panel:()=>issuePanel({num:14, state:"open", title:"T-0002: LinkedIn post — Claude-on-Bedrock case study (aurora.exchange)",
+       labels:["task","in-progress"], assignee:"@marketing-lead",
+       comments:[
+        {who:"marketing-lead", body:"@claude draft a first version following the acceptance criteria"},
+        {who:"claude[bot]", bot:true, body:`Here's a draft grounded in <code>context/projects/aurora-exchange.md</code> and the LinkedIn spec:<br><br><i>"Most 'AI in trading' stories are demos. Here's what production actually took…"</i><br><br>1,240 chars · hook stands alone · 1 CTA · 4 hashtags. Facts used: Bedrock + MCP integration (sourced). I avoided metrics — none are approved in the project file.`}
+       ]})},
+
+    {actor:"lead", stage:3, title:"Deliverable goes up as a PR — from the web UI",
+     narr:"She polishes the draft and creates <code>deliverables/T-0002/draft.md</code> straight in the GitHub web editor → <b>Propose new file</b> → PR. The path carries the T-id; that's how everything links.",
+     panel:()=>prPanel({num:21, state:"open", branch:"maria/T-0002-draft", title:"T-0002: LinkedIn post — Bedrock case study",
+       files:["deliverables/T-0002/draft.md"],
+       checks:[{n:"secret-scan",s:"pend",d:"queued"},{n:"Deliverable Review / review",s:"pend",d:"queued"}]})},
+
+    {actor:"claude", stage:4, title:"Claude reviews against the task's own contract",
+     narr:"The review workflow loads <b>T-0002's acceptance criteria</b>, the brand guide, the banned-claims list, and fact-checks every claim against <code>context/projects/</code>. Verdict: per-criterion checklist + label. <b>Claude never merges.</b>",
+     panel:()=>prPanel({num:21, state:"open", branch:"maria/T-0002-draft", title:"T-0002: LinkedIn post — Bedrock case study",
+       labels:["claude-approved"], files:["deliverables/T-0002/draft.md"],
+       comments:[{who:"claude[bot]", bot:true, body:`<b>Review verdict — T-0002</b><ul>
+<li><span class="pass">✓</span> Mentions Bedrock + MCP, no client-confidential metrics</li>
+<li><span class="pass">✓</span> All 3 factual claims traced to <code>context/projects/aurora-exchange.md</code></li>
+<li><span class="pass">✓</span> LinkedIn spec: 1,310 chars · standalone hook · 1 CTA · hashtags ok</li></ul>
+Banned-claims scan: clean. Label <code>claude-approved</code> applied. A human still merges.`}],
+       checks:[{n:"secret-scan",s:"pass",d:"7s"},{n:"Deliverable Review / review",s:"pass",d:"41s"}]})},
+
+    {actor:"reviewer", stage:5, title:"A human holds the merge button",
+     narr:"CODEOWNERS routes <code>deliverables/**</code> to a human reviewer. Claude's approval is <b>advisory</b> — judgment isn't code-enforced, so the platform doesn't pretend it is. The reviewer approves and merges.",
+     panel:()=>prPanel({num:21, state:"merged", branch:"maria/T-0002-draft", title:"T-0002: LinkedIn post — Bedrock case study",
+       labels:["claude-approved"],
+       checks:[{n:"secret-scan",s:"pass",d:"7s"},{n:"Deliverable Review / review",s:"pass",d:"41s"}],
+       merge:{ok:true, note:"Approved by code owner · merged by @reviewer"}})},
+
+    {actor:"system", stage:6, title:"Done means merged — and the loop closes itself",
+     narr:"The <b>close-loop</b> workflow (a deterministic script, no LLM) reads the T-id from the merged paths, finds <code>issue: 14</code> in the task file frontmatter, and closes it with the result link. That's the <b>definition of done, made mechanical</b>.",
+     panel:()=>issuePanel({num:14, state:"closed", title:"T-0002: LinkedIn post — Claude-on-Bedrock case study (aurora.exchange)",
+       labels:["task","in-progress"], assignee:"@marketing-lead",
+       comments:[{who:"github-actions[bot]", bot:true, body:"Done: deliverable merged in <a style='color:var(--accent)' href='#'>acme/marketing-ops#21</a>"}]})},
+
+    {actor:"claude", stage:7, title:"Monday: the result shows up in the digest",
+     narr:"Nothing disappears into a chat history. The weekly digest counts T-0002 in <b>✅ Done last week</b> — visible to the CEO without him asking anyone anything.",
+     panel:()=>issuePanel({num:30, state:"open", title:"Weekly Digest: 2026-06-15",
+       labels:["digest"],
+       body:`<b>✅ Done last week (1)</b><ul><li>#14 T-0002 LinkedIn post — Bedrock case study → merged in #21</li></ul>
+<b>🔄 In progress (1)</b><ul><li>#15 T-0003 Blog case study — last activity 2d ago</li></ul>
+<b>🥶 Stale (0)</b> &nbsp;·&nbsp; <b>⏳ Waiting on CEO (0)</b>`})},
+  ]
+},
+
+/* ============================== US-2 vague idea */
+{
+  id:"vague", icon:"🌫️", title:"US-2 · Vague idea",
+  blurb:"Two-word idea → ONE clarifying question, zero guessed tasks → refined → decomposed.",
+  steps:[
+    {actor:"ceo", stage:0, title:"The idea is… not exactly an idea",
+     narr:"Some inbox files are more vibe than brief. The platform's hard rule: <b>never guess</b>. Confidently decomposing a two-word idea into five wrong tasks is the worst failure mode of LLM automation.",
+     panel:()=>filePanel("inbox/2026-06-10-buzz.md",
+`we need more buzz. something viral maybe?`)},
+
+    {actor:"claude", stage:1, title:"Intake refuses to guess",
+     narr:"No channel, no audience, no testable acceptance criteria can be written → convention 5 applies: <b>one</b> clarifying issue assigned to the CEO, the file parked in <code>inbox/awaiting-input/</code>, full stop. Zero tasks created.",
+     panel:()=>issuePanel({num:17, state:"open", title:"Needs input: \"we need more buzz\" — what outcome, where?",
+       labels:["needs-input"], assignee:"@ceo-handle",
+       body:`Your idea (verbatim): <i>"we need more buzz. something viral maybe?"</i><br><br>
+<b>One question:</b> buzz about <b>what</b>, aimed at <b>whom</b>? E.g. "the Bedrock work, for CTOs evaluating AWS AI" or "ACME Labs hiring, for senior engineers". One sentence is enough — reply by pushing a file with <code>answers: #17</code>.<br><br>
+File parked at <code>inbox/awaiting-input/2026-06-10-buzz.md</code>. No tasks were created.`})},
+
+    {actor:"claude", stage:7, title:"The debt is named in public",
+     narr:"Unanswered questions don't evaporate — the Monday digest lists every open <code>needs-input</code> issue <b>with its age</b>. Naming the CEO's debts explicitly is the only known cure for chaotic CEOs.",
+     panel:()=>issuePanel({num:31, state:"open", title:"Weekly Digest: 2026-06-15",
+       labels:["digest"],
+       body:`<b>⏳ Waiting on CEO input (1)</b><ul>
+<li>#17 "we need more buzz" — <b>waiting 5 days</b> 👀</li></ul>
+<b>✅ Done last week (1)</b> · <b>🔄 In progress (1)</b> · <b>🥶 Stale (0)</b>`})},
+
+    {actor:"ceo", stage:0, title:"The refined idea arrives",
+     narr:"The CEO (or his agent) answers the way everything enters this platform — a file in <code>inbox/</code>, now with <code>answers: #17</code> in the frontmatter.",
+     panel:()=>filePanel("inbox/2026-06-14-buzz-refined.md",
+`<span class="fm">---
+answers: #17
+---</span>
+
+buzz = the bedrock/mcp work. audience = CTOs picking AWS AI vendors.
+twitter thread + maybe a conference talk pitch`)},
+
+    {actor:"claude", stage:1, title:"Question closed, idea decomposed",
+     narr:"Intake sees the reference: closes #17 quoting the answer, deletes the parked file, and processes the refined idea through the normal path — dedupe, decompose, create tasks, assign.",
+     panel:()=>termPanel("Actions · Intake · triage",
+`Found reference: answers #17
+<span class="ps">$</span> gh issue close 17 --comment "Answered: 'buzz = the bedrock/mcp work…'"
+<span class="ok">✓ closed #17, removed inbox/awaiting-input/2026-06-10-buzz.md</span>
+Decomposing refined idea: 2 tasks
+<span class="ok">✓ created #18 "T-0004: X thread — Bedrock architecture story" → @marketing-lead</span>
+<span class="ok">✓ created #19 "T-0005: Conference talk pitch — Claude+MCP in trading" → @marketing-lead</span>`)},
+  ]
+},
+
+/* ============================== US-3 duplicate */
+{
+  id:"dup", icon:"♻️", title:"US-3 · Duplicate idea",
+  blurb:"The CEO repeats himself (he will) → linked to the existing task, not recreated.",
+  steps:[
+    {actor:"ceo", stage:0, title:"Same idea, different week, different words",
+     narr:"Chaotic idea fountains repeat themselves — that's a feature of the person, so it must be a handled case in the platform.",
+     panel:()=>filePanel("inbox/2026-06-17-aws-ai-story.md",
+`hey what about a post on the AWS AI integration we did?
+the trading one. people need to know`)},
+
+    {actor:"claude", stage:1, title:"Dedupe runs before anything is created",
+     narr:"Convention 3: grep <code>tasks/**</code> frontmatter <b>and</b> search all task issues — before creating anything. \"Bedrock case study for aurora.exchange\" already exists as T-0002/T-0003.",
+     panel:()=>termPanel("Actions · Intake · dedupe",
+`<span class="ps">$</span> grep -ri "bedrock\\|aws ai\\|aurora.exchange" tasks/
+tasks/2026-06/T-0002-bedrock-linkedin.md: source: bedrock case study…
+<span class="ps">$</span> gh issue list --label task --state all --limit 200 --search "AWS Bedrock trading"
+#14 T-0002 LinkedIn post — Bedrock case study (closed ✓)
+#15 T-0003 Blog case study — Bedrock (open)
+<span class="err">⚠ substantial duplicate — stopping decomposition</span>`)},
+
+    {actor:"claude", stage:2, title:"Linked, not recreated",
+     narr:"One <code>duplicate</code>-labeled issue points at the existing work and shows its status. <b>Zero</b> new tasks. The inbox file is deleted; the audit trail lives in the issue.",
+     panel:()=>issuePanel({num:22, state:"closed", title:"Duplicate idea: AWS AI / Bedrock story",
+       labels:["duplicate","triaged"],
+       body:`This idea substantially matches existing work:<ul>
+<li>#14 <b>T-0002</b> LinkedIn post — <b>already shipped</b> (merged in #21) ✅</li>
+<li>#15 <b>T-0003</b> Blog case study — <b>in progress</b> with @marketing-lead</li></ul>
+No new tasks created. If this was meant to be a <i>different</i> angle, push a new inbox file saying how it differs.`})},
+  ]
+},
+
+/* ============================== US-4 dirty deliverable */
+{
+  id:"dirty", icon:"🧨", title:"US-4 · Deliverable with violations",
+  blurb:"Banned claim + unverifiable 'fact' → blocked with receipts → fixed → approved.",
+  steps:[
+    {actor:"lead", stage:3, title:"A draft with two landmines goes up",
+     narr:"The draft sounds great — and contains a <b>banned superlative</b> and a <b>metric that exists nowhere</b> in the approved project facts. Exactly the stuff that slips through when humans review tired.",
+     panel:()=>filePanel("deliverables/T-0003/draft.md",
+`As <span class="hl-bad">the #1 blockchain development company</span>, ACME Labs integrated
+Claude on AWS Bedrock for aurora.exchange, <span class="hl-bad">increasing trading
+volume by 300%</span> within the first month…`,
+`PR #23`)},
+
+    {actor:"claude", stage:4, title:"Review blocks with receipts, not vibes",
+     narr:"Both violations are caught and <b>quoted exactly</b>: the superlative matches <code>banned-claims.md</code> rule 1, and the 300% metric fails the fact-check because <code>context/projects/aurora-exchange.md</code> explicitly forbids publishing volumes. Label: <code>changes-requested</code>.",
+     panel:()=>prPanel({num:23, state:"open", branch:"maria/T-0003-draft", title:"T-0003: Blog case study — Bedrock",
+       labels:["changes-requested"], files:["deliverables/T-0003/draft.md"],
+       comments:[{who:"claude[bot]", bot:true, body:`<b>Review verdict — T-0003</b> · 2 blocking findings<ul>
+<li><span class="fail">✕</span> <b>Banned claim</b> — <i>"the #1 blockchain development company"</i> → <code>banned-claims.md</code> #1: superlatives need a citable ranking. None exists.</li>
+<li><span class="fail">✕</span> <b>FACT-CHECK: source?</b> — <i>"increasing trading volume by 300%"</i> → <code>context/projects/aurora-exchange.md</code> lists trading volumes under <b>"What we may NOT say"</b>.</li>
+<li><span class="pass">✓</span> Structure, voice, and channel spec otherwise pass.</li></ul>
+Fix both and push — I re-review automatically.`}],
+       checks:[{n:"secret-scan",s:"pass",d:"6s"},{n:"Deliverable Review / review",s:"fail",d:"38s"}]})},
+
+    {actor:"lead", stage:3, title:"The marketing lead fixes it in the PR — web editor again",
+     narr:"Edit in <b>Files changed → ✏️</b>, commit to the same branch. The superlative becomes a verifiable statement; the invented metric becomes the approved architecture story.",
+     panel:()=>filePanel("deliverables/T-0003/draft.md",
+`<span class="hl-good">ACME Labs — a blockchain & AI engineering company —</span> integrated
+Claude on AWS Bedrock for aurora.exchange, <span class="hl-good">wiring MCP-based
+tooling into a latency-sensitive trading stack</span>…`,
+`commit 2 on PR #23`)},
+
+    {actor:"claude", stage:4, title:"Synchronize → automatic re-review → green",
+     narr:"The push retriggers the review (<code>types: [opened, synchronize]</code>). Both findings clear; the label flips to <code>claude-approved</code>; the human reviewer takes it from here — same gate as the happy path.",
+     panel:()=>prPanel({num:23, state:"open", branch:"maria/T-0003-draft", title:"T-0003: Blog case study — Bedrock",
+       labels:["claude-approved"],
+       comments:[{who:"claude[bot]", bot:true, body:`<b>Re-review — T-0003</b><ul>
+<li><span class="pass">✓</span> Banned-claims scan clean</li>
+<li><span class="pass">✓</span> All claims trace to <code>context/projects/aurora-exchange.md</code></li>
+<li><span class="pass">✓</span> All acceptance criteria pass</li></ul>Ready for human review.`}],
+       checks:[{n:"secret-scan",s:"pass",d:"6s"},{n:"Deliverable Review / review",s:"pass",d:"40s"}]})},
+  ]
+},
+
+/* ============================== US-5 secret leak */
+{
+  id:"secret", icon:"🔑", title:"US-5 · Leaked secret",
+  blurb:"An API key pasted into a draft → secret-scan fails the PR before any human sees it.",
+  steps:[
+    {actor:"lead", stage:3, title:"A paste goes wrong",
+     narr:"A screenshot caption, a config snippet copied for 'context' — secrets end up in marketing docs more often than anyone admits. This PR includes a live-looking AWS key.",
+     panel:()=>filePanel("deliverables/T-0004/thread.md",
+`…here's the setup we used:
+<span class="hl-bad">aws_access_key_id=AKIAIOSFODNN7EXAMPLE
+aws_secret_access_key=wJalrXjUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY</span>`,
+`PR #25`)},
+
+    {actor:"system", stage:4, title:"gitleaks catches it in seconds",
+     narr:"<code>secret-scan</code> runs the MIT gitleaks CLI on every PR (the licensed wrapper action is deliberately avoided — free plan, org repo). The check goes red <b>before</b> Claude review or any human attention.",
+     panel:()=>termPanel("Actions · Secret Scan · secret-scan",
+`<span class="ps">$</span> docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact
+Finding:     aws_access_key_id=AKIAI****************
+RuleID:      aws-access-key-id
+File:        deliverables/T-0004/thread.md
+<span class="err">✕ leaks found: 2 — exit code 1</span>`)},
+
+    {actor:"lead", stage:5, title:"The PR is unmergeable until clean",
+     narr:"With branch protection (paid plan) the red check <b>hard-blocks</b> the merge; on the current free plan it's a loud red ✕ that CODEOWNERS reviewers treat as absolute. Either way: rewrite the content, <b>rotate the leaked key</b>, and close this PR — the secret is in the branch history. This smoke test ran for real: PR #3 in the live repo.",
+     panel:()=>prPanel({num:25, state:"closed", branch:"maria/T-0004-thread", title:"T-0004: X thread — Bedrock architecture",
+       checks:[{n:"secret-scan",s:"fail",d:"6s — 2 leaks"},{n:"Deliverable Review / review",s:"pass",d:"35s"}],
+       comments:[{who:"reviewer", body:"Closing unmerged — key rotated, content re-submitted clean in #26. Never force-push over a leak; the branch is deleted instead."}],
+       merge:{ok:false, note:"secret-scan must pass before merging"}})},
+  ]
+},
+
+/* ============================== US-6 digest */
+{
+  id:"digest", icon:"📊", title:"US-6 · Monday digest",
+  blurb:"Cron → stale work nudged, CEO debts named, the week visible in one issue.",
+  steps:[
+    {actor:"system", stage:7, title:"Monday, 08:00 Lisbon",
+     narr:"No human remembers to write status reports — so a cron does. <code>digest.yml</code> fires (also runnable on demand via <code>workflow_dispatch</code>).",
+     panel:()=>termPanel("Actions · Weekly Digest",
+`<span class="ps">schedule: 0 7 * * 1 → triggered</span>
+<span class="ps">$</span> gh issue list --label task --state open  → 4 issues
+<span class="ps">$</span> gh issue list --label task --state closed --search "closed:>2026-06-08" → 2 issues
+<span class="ps">$</span> gh issue list --label needs-input --state open → 1 issue
+Classifying activity…`)},
+
+    {actor:"claude", stage:7, title:"Stale work gets a nudge, not a meeting",
+     narr:"Tasks with no activity for 7+ days get the <code>stale</code> label and a polite ping. The nudge lands in her notifications — no standup required.",
+     panel:()=>issuePanel({num:19, state:"open", title:"T-0005: Conference talk pitch — Claude+MCP in trading",
+       labels:["task","stale"], assignee:"@marketing-lead",
+       comments:[{who:"claude[bot]", bot:true, body:"No activity for 9 days — still on your plate, blocked, or should this be re-scoped? A one-line status comment resets the clock. (Flagged in this week's digest.)"}]})},
+
+    {actor:"claude", stage:7, title:"The whole week in one scannable issue",
+     narr:"Counts first, links after. The CEO reads this in 30 seconds — including the part where the bottleneck is <b>him</b>. That closing of the loop is the entire reason the platform exists.",
+     panel:()=>issuePanel({num:33, state:"open", title:"Weekly Digest: 2026-06-22",
+       labels:["digest"],
+       body:`<b>2 done · 2 in progress · 1 stale · 1 waiting on CEO</b><br><br>
+<b>✅ Done last week</b><ul><li>#15 T-0003 Blog case study → merged in #23</li><li>#18 T-0004 X thread → merged in #26</li></ul>
+<b>🔄 In progress</b><ul><li>#27 T-0006 Founder post — CEO on agent infra (2d)</li><li>#28 T-0007 Newsletter section (1d)</li></ul>
+<b>🥶 Stale — nudged</b><ul><li>#19 T-0005 Conference talk pitch — 9 days silent</li></ul>
+<b>⏳ Waiting on CEO</b><ul><li>#29 "partnerships angle?" — <b>waiting 6 days</b> 👀</li></ul>`})},
+  ]
+},
+];
+
+/* ------------------------------------------------------- render ---- */
+
+let cur = 0, step = 0;
+const visited = SCENARIOS.map(()=>false);
+
+const nav = document.getElementById("nav");
+SCENARIOS.forEach((sc,i)=>{
+  const b = document.createElement("button");
+  b.className = "scenario-btn"; b.id = "scn-"+i;
+  b.innerHTML = `<div class="t"><span>${sc.icon}</span> ${sc.title} <span class="done-mark" style="display:none">✓</span></div><div class="d">${sc.blurb}</div>`;
+  b.onclick = ()=>{ cur=i; step=0; render(); };
+  nav.appendChild(b);
+});
+
+function render(){
+  const sc = SCENARIOS[cur], st = sc.steps[step];
+  if(step === sc.steps.length-1) visited[cur] = true;
+
+  document.querySelectorAll(".scenario-btn").forEach((b,i)=>{
+    b.classList.toggle("active", i===cur);
+    b.querySelector(".done-mark").style.display = visited[i] ? "" : "none";
+  });
+
+  /* rail */
+  const railStages = new Set(sc.steps.map(s=>s.stage));
+  document.getElementById("rail").innerHTML = STAGES.map((s,i)=>{
+    const seen = sc.steps.slice(0,step).some(x=>x.stage===i);
+    const cls = i===st.stage ? "now" : (seen ? "past" : "");
+    const dim = railStages.has(i) ? "" : "opacity:.35";
+    return `<div class="stage ${cls}" style="${dim}"><span class="dot"></span>${s}</div>` +
+           (i<STAGES.length-1 ? `<span class="stage-arrow">›</span>` : "");
+  }).join("");
+
+  /* step */
+  const a = ACTORS[st.actor];
+  document.getElementById("stepwrap").innerHTML = `
+    <div class="step-head">
+      <div class="avatar ${a.cls}">${a.icon}</div>
+      <div class="step-meta"><div class="who">${a.name}</div><h3>${st.title}</h3></div>
+    </div>
+    <p class="narration">${st.narr}</p>
+    ${st.panel()}`;
+
+  /* controls */
+  document.getElementById("prevBtn").disabled = (step===0 && cur===0);
+  const lastEverything = (cur===SCENARIOS.length-1 && step===sc.steps.length-1);
+  const nb = document.getElementById("nextBtn");
+  nb.disabled = lastEverything;
+  nb.textContent = (step===sc.steps.length-1 && !lastEverything) ? "Next story →" : "Next →";
+  document.getElementById("stepcount").textContent = `${sc.title} · step ${step+1}/${sc.steps.length}`;
+  document.getElementById("progress").innerHTML = sc.steps.map((_,i)=>
+    `<div class="pip ${i<=step?"done":""}" onclick="go(${i})"></div>`).join("");
+}
+
+function go(i){ step=i; render(); }
+function next(){
+  const sc = SCENARIOS[cur];
+  if(step < sc.steps.length-1) step++;
+  else if(cur < SCENARIOS.length-1){ cur++; step=0; }
+  render();
+}
+function prev(){
+  if(step>0) step--;
+  else if(cur>0){ cur--; step=SCENARIOS[cur].steps.length-1; }
+  render();
+}
+document.getElementById("nextBtn").onclick = next;
+document.getElementById("prevBtn").onclick = prev;
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight") next();
+  else if(e.key==="ArrowLeft") prev();
+  else if(e.key>="1" && e.key<=String(SCENARIOS.length)){ cur=+e.key-1; step=0; render(); }
+});
+
+render();
+</script>
+</body>
+</html>
